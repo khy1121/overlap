@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from './lib/supabase'
 import { useToast } from './hooks/useToast'
 import AppBar from './components/AppBar'
+import ErrorBoundary from './components/ErrorBoundary'
 import Landing from './components/Landing'
 import Home from './components/Home'
 import InviteGate from './components/InviteGate'
@@ -66,7 +67,8 @@ export default function App() {
   return (
     <div className="wrap">
       <AppBar session={session} tab={session ? TAB : null} />
-      <main className={session && TAB ? 'pb-[76px] md:pb-0' : ''}>{view}</main>
+      {/* 화면 하나가 깨져도 위 막대는 남고, 이 자리에 '다시 시도' 안내가 떠요 */}
+      <main className={session && TAB ? 'pb-[76px] md:pb-0' : ''}><ErrorBoundary>{view}</ErrorBoundary></main>
       {session && TAB && <TabBar active={TAB} />}
       <UpdateBanner />
     </div>
