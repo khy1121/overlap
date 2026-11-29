@@ -209,6 +209,10 @@ export default function Board({ mid, session }) {
   }, [])
 
   const onCalExpired = useCallback(() => setCalToken(null), [])
+  // 큰 칸 칠하기(누르기·끌기): 동작을 시작할 때 한 번만 되돌리기에 기록하고, 끄는 동안은 칸만 바꿔요
+  const beginStroke = useCallback(() => setUndoStack((st) => [...st.slice(-29), draftRef.current]), [])
+  const longHinted = useRef(false)
+  // 훅은 여기까지: 아래 '불러오는 중'·'오류' 화면에서 먼저 돌아가므로, 그 뒤에 훅을 두면 화면이 하얗게 깨져요
 
   if (m.status === 'loading') return <div className="grid min-h-[40vh] place-items-center text-ink2">약속을 불러오는 중…</div>
   if (m.status === 'error') {
@@ -230,9 +234,6 @@ export default function Board({ mid, session }) {
     setUndoStack((st) => [...st.slice(-29), draft])
     setDraft(next)
   }
-  // 큰 칸 칠하기(누르기·끌기): 동작을 시작할 때 한 번만 되돌리기에 기록하고, 끄는 동안은 칸만 바꿔요
-  const beginStroke = useCallback(() => setUndoStack((st) => [...st.slice(-29), draftRef.current]), [])
-  const longHinted = useRef(false)
   const longHint = () => { if (!longHinted.current) { longHinted.current = true; toast("칸을 길게 누르면 '애매해요'로 표시돼요") } }
   function fill(keys) {
     if (!paintOn) return
