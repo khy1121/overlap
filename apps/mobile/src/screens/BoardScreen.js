@@ -5,6 +5,7 @@ import { useMeeting } from '@overlap/core/hooks/useMeeting'
 import { briefRange, dayLabel, durText, evaluate, nDays, spanText, timeText } from '@overlap/core/schedule'
 import { keysOf, partsOf } from '@overlap/core/parts'
 import { meetingLink } from '@overlap/core/site'
+import { deleteMeeting, leaveMeeting } from '@overlap/core/api/meetings'
 import { supabase } from '../lib/supabase'
 import { type, useTheme } from '../lib/theme'
 import { Avatar, Button, Card } from '../ui'
@@ -20,6 +21,7 @@ import PaintGrid from '../components/PaintGrid'
  * - 모두 겹쳐 보기: 좋은 시간 카드 3개(확정) + 큰 칸 겹쳐 보기(몇 명 되는지)
  * - 내 시간 칠하기: 되는 시간만 칠해요(빈칸 = 안 돼요). 누르기·쭉 긋기·요일/시간대 줄·빠른 선택, 길게 누르면 애매해요. 0.8초 뒤 자동 저장, 되돌리기
  * 만날 장소: 키워드로 찾아 정하기·길찾기 (중간 지점 찾기는 웹에서)
+ * 맨 아래: 약속 나가기(참여자) · 약속 삭제(만든 사람)
  * 30분 단위 다듬기·후보 투표·참석자 꼭/선택은 다음 단계에서.
  */
 export default function BoardScreen({ route, navigation }) {
@@ -117,6 +119,36 @@ ${meetingLink(mid)}` }) },
     } finally {
       setGBusy(false)
     }
+  }
+
+  // 약속 나가기(참여자) · 약속 삭제(만든 사람): 웹과 같은 문구로 한 번 더 확인
+  const [exiting, setExiting] = useState(false)
+  function exitMeeting() {
+    const owner = Boolean(cfg && me && cfg.owner === me.user_id)
+    const t = owner
+      ? { title: '약속을 삭제할까요?', body: '이 약속을 지우면 모든 참여자의 일정 입력도 함께 사라져요. 되돌릴 수 없어요.', ok: '삭제', done: '약속을 삭제했어요' }
+      : { title: '약속에서 나갈까요?', body: '나가면 이 약속에 입력한 내 일정과 출발지가 지워져요. 초대 링크로 다시 들어올 수 있어요.', ok: '나가기', done: '약속에서 나왔어요' }
+    Alert.alert(t.title, t.body, [
+      { text: '취소', style: 'cancel' },
+      {
+        text: t.ok,
+        style: 'destructive',
+        onPress: async () => {
+          setExiting(true)
+          try {
+            flush.current = null // 나가는 약속에 남은 저장을 보내지 않게
+            if (owner) await deleteMeeting(supabase, mid)
+            else await leaveMeeting(supabase, mid, me.user_id)
+            navigation.popToTop()
+            Alert.alert('', t.done)
+          } catch (e) {
+            Alert.alert('', e.message)
+          } finally {
+            setExiting(false)
+          }
+        },
+      },
+    ])
   }
 
   if (m.status === 'error') {
@@ -287,6 +319,10 @@ ${meetingLink(mid)}` }) },
           })}
           <Text style={[type.caption, { color: c['ink-2'], marginTop: 4 }]}>진할수록 많이 돼요 · 숫자는 그 시간대에 되는 사람 수</Text>
         </Card>}
+
+        {mode === 'all' && me && (
+          <Button kind="danger" busy={exiting} label={cfg.owner === me.user_id ? '약속 삭제' : '약속 나가기'} onPress={exitMeeting} style={{ marginTop: 8 }} />
+        )}
       </ScrollView>
       {hint ? (
         <View pointerEvents="none" style={[styles.toast, { backgroundColor: c.ink, bottom: 92 + insets.bottom }]}>
