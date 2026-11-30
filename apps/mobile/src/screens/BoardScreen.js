@@ -5,6 +5,7 @@ import { useMeeting } from '@overlap/core/hooks/useMeeting'
 import { briefRange, dayLabel, durText, evaluate, nDays, spanText, timeText } from '@overlap/core/schedule'
 import { keysOf, partsOf } from '@overlap/core/parts'
 import { meetingLink } from '@overlap/core/site'
+import { myRequests, requestFriend, resultText } from '@overlap/core/api/friends'
 import { supabase } from '../lib/supabase'
 import { type, useTheme } from '../lib/theme'
 import { Avatar, Button, Card } from '../ui'
@@ -38,6 +39,48 @@ export default function BoardScreen({ route, navigation }) {
   const [open, setOpen] = useState(0)
 
   useEffect(() => { if (cfg?.title) navigation.setOptions({ title: cfg.title }) }, [cfg?.title, navigation])
+  // 다른 참여자와의 관계: user_id → 'friend' | 'pending'(내가 신청함) | 'incoming'(받은 신청) — 웹 참여자 줄과 같아요
+  const [rel, setRel] = useState({})
+  useEffect(() => {
+    let off = false
+    Promise.all([supabase.rpc('my_friends'), myRequests(supabase)]).then(([f, reqs]) => {
+      if (off) return
+      const map = {}
+      for (const x of f.data || []) map[x.user_id] = 'friend'
+      for (const r of reqs) if (!map[r.user_id]) map[r.user_id] = r.direction === 'out' ? 'pending' : 'incoming'
+      setRel(map)
+    })
+    return () => { off = true }
+  }, [mid])
+  // 참여자를 누르면: 친구 신청 / 신청 상태 안내 / 받은 신청은 친구 탭으로
+  function onPerson(p) {
+    if (p.id === myPid || !p.user_id) return
+    const who = p.name || '이 사람'
+    const r = rel[p.user_id]
+    if (r === 'friend') return Alert.alert(who, '이미 친구예요.')
+    if (r === 'pending') return Alert.alert(who, '친구 신청을 보냈어요. 수락을 기다리는 중이에요.')
+    if (r === 'incoming') {
+      return Alert.alert(who, '나에게 친구 신청을 보냈어요.', [
+        { text: '닫기', style: 'cancel' },
+        { text: '친구 탭에서 수락하기', onPress: () => navigation.navigate('Tabs', { screen: 'Friends' }) },
+      ])
+    }
+    Alert.alert(who, '친구 신청할까요? 친구가 되면 새 약속을 만들 때 바로 초대할 수 있어요.', [
+      { text: '취소', style: 'cancel' },
+      {
+        text: '친구 신청',
+        onPress: async () => {
+          try {
+            const result = await requestFriend(supabase, p.user_id)
+            setRel((m) => ({ ...m, [p.user_id]: result === 'sent' || result === 'pending' ? 'pending' : 'friend' }))
+            Alert.alert('', resultText(result, who))
+          } catch (e) {
+            Alert.alert('', e.message)
+          }
+        },
+      },
+    ])
+  }
   // 방금 만든 약속: 친구 초대 결과와 링크 보내기 (한 번만)
   const created = route.params?.created
   useEffect(() => {
@@ -159,12 +202,31 @@ ${meetingLink(mid)}` }) },
         </Pressable>
 
         <View style={styles.people}>
-          <View style={{ flexDirection: 'row', gap: -6, flex: 1 }}>
-            {people.slice(0, 8).map((p) => <View key={p.id} style={{ marginRight: -6 }}><Avatar name={p.id === myPid ? '나' : p.name} size={30} /></View>)}
-          </View>
-          <Text style={[type.caption, { color: c['ink-2'] }]}>{entered}/{n}명 입력</Text>
+          <Text style={[type.caption, { flex: 1, color: c['ink-2'] }]}>{entered}/{n}명 입력 · 이름을 누르면 친구 신청</Text>
           <Button small kind="soft" label="초대" onPress={share} />
         </View>
+        {/* 참여자 줄: 나 · 다른 사람(친구 아니면 '+ 친구') */}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+          {people.map((p) => {
+            const mine = p.id === myPid
+            const r = p.user_id ? rel[p.user_id] : null
+            const tag = mine ? '나' : r === 'friend' ? '친구' : r === 'pending' ? '신청함' : r === 'incoming' ? '받은 신청' : p.user_id ? '+ 친구' : ''
+            return (
+              <Pressable
+                key={p.id}
+                accessibilityRole="button"
+                accessibilityLabel={`${mine ? '나' : p.name || '이름 없음'}${tag && !mine ? `, ${tag}` : ''}`}
+                disabled={mine || !p.user_id}
+                onPress={() => onPerson(p)}
+                style={({ pressed }) => [styles.person, { backgroundColor: c.sheet, borderColor: pressed ? c.pen : c.rule }]}
+              >
+                <Avatar name={mine ? '나' : p.name} size={26} />
+                <Text numberOfLines={1} style={[type.caption, { maxWidth: 88, fontWeight: '600', color: c.ink }]}>{mine ? '나' : p.name || '이름 없음'}</Text>
+                {tag && !mine ? <Text style={{ fontSize: 11, fontWeight: '700', color: tag === '+ 친구' ? c.accent : c['ink-2'] }}>{tag}</Text> : null}
+              </Pressable>
+            )
+          })}
+        </ScrollView>
 
         {picked ? (
           <View style={[styles.banner, { backgroundColor: c['pen-strong'], borderRadius: radius.md }]}>
@@ -306,6 +368,7 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20 },
   wrap: { padding: 16, paddingBottom: 110, gap: 12 },
   people: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  person: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, paddingLeft: 6, paddingRight: 10, borderRadius: 999, borderWidth: 1 },
   banner: { padding: 16, gap: 2 },
   seg: { flexDirection: 'row', borderRadius: 999, padding: 4 },
   segItem: { flex: 1, minHeight: 38, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
