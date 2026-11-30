@@ -11,10 +11,10 @@ import { openPrivacy, openTerms } from '../lib/web'
 import { Button, Card } from '../ui'
 
 /**
- * 설정: 표시 이름 · 알림(이 기기 켜기, 종류별, 테스트) · 이용약관 · 개인정보처리방침 · 로그아웃 · 회원 탈퇴.
+ * 설정: 표시 이름 · 알림(이 기기 켜기, 종류별, 테스트) · 의견 보내기 · 이용약관 · 개인정보처리방침 · 로그아웃 · 회원 탈퇴.
  * 화면 테마는 기기 설정을 따라요.
  */
-export default function SettingsScreen() {
+export default function SettingsScreen({ navigation }) {
   const insets = useSafeAreaInsets() // 맨 아래 항목(회원 탈퇴)이 내비게이션 바에 가리지 않게
   const { c, radius } = useTheme()
   const [name, setName] = useState('')
@@ -121,6 +121,7 @@ export default function SettingsScreen() {
       </Card>
 
       <Card>
+        <Row label="의견 보내기" onPress={() => navigation.navigate('Feedback')} />
         <Row label="이용약관" onPress={openTerms} />
         <Row label="개인정보처리방침" onPress={openPrivacy} />
         <Row label="로그아웃" onPress={logout} />
