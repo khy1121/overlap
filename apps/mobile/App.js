@@ -18,6 +18,7 @@ import FriendsScreen from './src/screens/FriendsScreen'
 import SettingsScreen from './src/screens/SettingsScreen'
 import BoardScreen from './src/screens/BoardScreen'
 import NewMeetingScreen from './src/screens/NewMeetingScreen'
+import FeedbackScreen from './src/screens/FeedbackScreen'
 
 const Tab = createBottomTabNavigator()
 const Stack = createNativeStackNavigator()
@@ -101,6 +102,7 @@ export default function App() {
           <Stack.Screen name="Board" component={BoardScreen} options={{ title: '약속', headerBackTitle: '뒤로' }} />
           <Stack.Screen name="NewMeeting" component={NewMeetingScreen} options={{ title: '새 약속', headerBackTitle: '뒤로' }} />
           <Stack.Screen name="Settings" component={SettingsScreen} options={{ title: '설정', headerBackTitle: '뒤로' }} />
+          <Stack.Screen name="Feedback" component={FeedbackScreen} options={{ title: '의견 보내기', headerBackTitle: '뒤로' }} />
         </Stack.Navigator>
       ) : (
         <LoginScreen />
