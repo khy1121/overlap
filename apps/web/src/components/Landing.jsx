@@ -33,7 +33,11 @@ export default function Landing() {
     <div className="mx-auto grid w-full max-w-[960px] grid-cols-1 gap-6 pb-6 pt-2 md:grid-cols-[minmax(0,1fr)_400px] md:items-start md:gap-14 md:pt-12">
       <section className="flex flex-col items-start">
         <img
-          src="/brand/mascot.webp"
+          src="/brand/mascot-264.webp"
+          // 화면엔 132px(넓은 화면 168px)로 보여서, 기기 해상도에 맞는 크기만 받아요 (index.html 미리 받기와 같은 값)
+          srcSet="/brand/mascot-264.webp 264w, /brand/mascot-396.webp 396w, /brand/mascot.webp 640w"
+          sizes="(min-width: 768px) 168px, 132px"
+          fetchPriority="high"
           width="640"
           height="448"
           alt="민트와 파랑 젤리 두 마리가 겹쳐 하트를 만드는 Overlap 마스코트"

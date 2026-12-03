@@ -1,23 +1,25 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { supabase } from './lib/supabase'
 import { useToast } from './hooks/useToast'
 import AppBar from './components/AppBar'
 import ErrorBoundary from './components/ErrorBoundary'
 import Landing from './components/Landing'
-import Home from './components/Home'
-import InviteGate from './components/InviteGate'
-import Board from './components/Board'
-import NewMeeting from './components/NewMeeting'
-import MySchedule from './components/MySchedule'
-import Friends from './components/Friends'
-import Settings from './components/Settings'
 import UpdateBanner from './components/UpdateBanner'
-import Privacy from './components/Privacy'
-import Terms from './components/Terms'
-import DeleteAccountInfo from './components/DeleteAccountInfo'
-import Feedback from './components/Feedback'
-import Inbox from './components/Inbox'
 import TabBar from './components/TabBar'
+
+// 첫 화면(Landing)에 필요 없는 화면은 따로 나눠, 들어갈 때 불러와요 (첫 화면 JS를 가볍게)
+const Home = lazy(() => import('./components/Home'))
+const InviteGate = lazy(() => import('./components/InviteGate'))
+const Board = lazy(() => import('./components/Board'))
+const NewMeeting = lazy(() => import('./components/NewMeeting'))
+const MySchedule = lazy(() => import('./components/MySchedule'))
+const Friends = lazy(() => import('./components/Friends'))
+const Settings = lazy(() => import('./components/Settings'))
+const Privacy = lazy(() => import('./components/Privacy'))
+const Terms = lazy(() => import('./components/Terms'))
+const DeleteAccountInfo = lazy(() => import('./components/DeleteAccountInfo'))
+const Feedback = lazy(() => import('./components/Feedback'))
+const Inbox = lazy(() => import('./components/Inbox'))
 
 const params = new URLSearchParams(window.location.search)
 const MID = params.get('m')
@@ -68,7 +70,7 @@ export default function App() {
     <div className="wrap">
       <AppBar session={session} tab={session ? TAB : null} />
       {/* 화면 하나가 깨져도 위 막대는 남고, 이 자리에 '다시 시도' 안내가 떠요 */}
-      <main className={session && TAB ? 'pb-[76px] md:pb-0' : ''}><ErrorBoundary>{view}</ErrorBoundary></main>
+      <main className={session && TAB ? 'pb-[76px] md:pb-0' : ''}><ErrorBoundary><Suspense fallback={<Center>불러오는 중…</Center>}>{view}</Suspense></ErrorBoundary></main>
       {session && TAB && <TabBar active={TAB} />}
       <UpdateBanner />
     </div>
