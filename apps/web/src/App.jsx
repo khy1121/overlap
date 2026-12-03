@@ -29,8 +29,19 @@ const Page = PAGES[params.get('page')]
 // 하단 탭이 보이는 화면: 홈(약속) · 내 일정 · 친구
 const TAB = MID ? null : !params.get('page') ? 'home' : { schedule: 'schedule', friends: 'friends' }[params.get('page')] || null
 
+// 저장된 로그인(supabase 기본 키 sb-…-auth-token)도, 주소창의 로그인 결과(code·error)도 없으면 확실히 '로그인 전'이에요.
+// 이때는 세션 확인을 기다리지 않고 바로 그려서, index.html이 미리 그린 첫 화면을 '불러오는 중'으로 덮지 않아요 (같은 조건).
+function isSignedOut() {
+  if (params.get('code') || params.get('error') || params.get('error_description')) return false
+  try {
+    return !Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k))
+  } catch {
+    return false // 저장소 막힘: 예전처럼 확인을 기다려요
+  }
+}
+
 export default function App() {
-  const [session, setSession] = useState(undefined) // undefined = 아직 모름
+  const [session, setSession] = useState(() => (isSignedOut() ? null : undefined)) // undefined = 아직 모름
   const toast = useToast()
 
   useEffect(() => {

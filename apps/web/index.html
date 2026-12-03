@@ -51,6 +51,22 @@
   </head>
   <body>
     <div id="root"></div>
+    <!--
+      첫 화면 미리 그리기: JS를 받고 실행하기 전에 마스코트·소개 문구가 먼저 보이게 해요 (LCP).
+      AppBar·Landing.jsx와 같은 마크업이라, React가 #root를 그리면 같은 모습으로 바뀌어요(로그인 폼 등은 그때 아래에 붙어요).
+      로그인 전 첫 화면일 때만 넣어요: 경로 /, 약속·하위 페이지·로그인 결과 주소가 아니고, 저장된 로그인(sb-…-auth-token)이 없을 때.
+      App.jsx의 isSignedOut()과 같은 조건이라 React도 '불러오는 중' 없이 바로 Landing을 그려요.
+    -->
+    <template id="landing-shell"><div class="wrap"><nav class="flex min-h-[44px] items-center justify-between gap-3"><a href="/" class="inline-flex shrink-0 items-center gap-2 whitespace-nowrap font-display text-xl font-extrabold tracking-tight text-ink no-underline" aria-label="Overlap 홈"><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><rect x="2" y="8" width="18" height="18" rx="7" fill="var(--yes)"></rect><rect x="12" y="4" width="18" height="18" rx="7" fill="var(--pen)" fill-opacity=".85"></rect><path d="M15.6 12.4c.9-1 2.4-1 3.2 0 .8.9.7 2.2-.1 3l-2.3 2.3-2.3-2.3c-.8-.8-.9-2.1 0-3z" fill="#fff"></path></svg>Overlap</a></nav><main class=""><div class="mx-auto grid w-full max-w-[960px] grid-cols-1 gap-6 pb-6 pt-2 md:grid-cols-[minmax(0,1fr)_400px] md:items-start md:gap-14 md:pt-12"><section class="flex flex-col items-start"><img src="/brand/mascot-264.webp" srcset="/brand/mascot-264.webp 264w, /brand/mascot-396.webp 396w, /brand/mascot.webp 640w" sizes="(min-width: 768px) 168px, 132px" fetchpriority="high" width="640" height="448" alt="민트와 파랑 젤리 두 마리가 겹쳐 하트를 만드는 Overlap 마스코트" class="mascot h-auto w-[132px] select-none md:w-[168px]" draggable="false"><h1 class="m-0 mt-3 text-[30px] font-extrabold leading-[1.3] tracking-[-.03em] md:text-[40px]">모두 되는 시간,<br><span class="text-accent">Overlap</span>이 찾아 드려요</h1><p class="m-0 mt-3 text-[16px] leading-relaxed text-ink2 md:text-[17px]">각자 되는 시간을 칠하면<br class="md:hidden"> 겹치는 시간을 골라 제안해요.</p></section></div></main></div></template>
+    <script>
+      try {
+        var q = new URLSearchParams(location.search)
+        var signedIn = Object.keys(localStorage).some(function (k) { return /^sb-.+-auth-token$/.test(k) })
+        if (location.pathname === '/' && !q.get('m') && !q.get('page') && !q.get('code') && !q.get('error') && !q.get('error_description') && !signedIn) {
+          document.getElementById('root').appendChild(document.getElementById('landing-shell').content.cloneNode(true))
+        }
+      } catch (e) {}
+    </script>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
